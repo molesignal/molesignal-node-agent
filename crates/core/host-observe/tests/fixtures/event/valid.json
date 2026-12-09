@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "0190f2a2-0000-7000-8000-000000000001",
+  "domain": "host_kernel",
+  "name": "oom",
+  "kind": "anomaly",
+  "severity": "error",
+  "time_unix_nano": 1755200000000000000,
+  "observed_time_unix_nano": 1755200000000100000,
+  "body": {
+    "pid": 4242,
+    "comm": "java",
+    "pages": 512,
+    "cgroup": "kubepods/burstable/pod-uid-123"
+  },
+  "collector_name": "oom",
+  "task_id": "0190f2a2-0000-7000-8000-000000000002",
+  "resource": {
+    "host_id": "machine-id-9f2c",
+    "host_name": "node-a",
+    "host_arch": "x86_64",
+    "os_type": "linux",
+    "os_version": "ubuntu-24.04",
+    "kernel_version": "6.8.0-45-generic",
+    "agent": {
+      "service_name": "molesignal-node-agent",
+      "service_version": "0.1.0",
+      "collector_name": "oom"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+mode=virtual_alloc events=4 total=400 duration=5s (values in bytes)
+     400        0  total
+     400        0    redis
+     400        0      u1
+     300        0        u2
+     300        0          ka_[k]
+     300      300            kb_[k]
+     100      100        u3

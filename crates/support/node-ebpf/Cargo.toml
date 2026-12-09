@@ -1,0 +1,27 @@
+[package]
+name = "node-ebpf"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "MoleSignal Node Agent eBPF port: BPF C assets, ABI, loader, attach, perf buffer"
+
+[dependencies]
+host-observe.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libbpf-rs = "0.27"
+libc = "0.2"
+
+# libbpf-cargo runs from build.rs and shells out to `clang` and `bpftool`
+# (see README, "Building the BPF crate on Linux"). It pulls in libbpf-sys,
+# which compiles the libbpf C library and needs Linux kernel headers, so it
+# is gated to Linux hosts; on other platforms the crate builds the ABI types
+# and error contract only.
+[dev-dependencies]
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.build-dependencies]
+libbpf-cargo = "0.27"

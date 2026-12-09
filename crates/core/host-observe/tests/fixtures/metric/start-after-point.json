@@ -1,0 +1,21 @@
+{
+  "name": "molesignal_host_vmstat_pgfault",
+  "description": "total page faults",
+  "kind": "sum",
+  "temporality": "cumulative",
+  "monotonic": true,
+  "value": 42,
+  "time_unix_nano": 1755200000000000000,
+  "start_time_unix_nano": 1755300000000000000,
+  "resource": {
+    "host_id": "machine-id-9f2c",
+    "host_name": "node-a",
+    "host_arch": "x86_64",
+    "os_type": "linux",
+    "os_version": "ubuntu-24.04",
+    "kernel_version": "6.8.0-45-generic",
+    "agent": {
+      "service_version": "0.1.0"
+    }
+  }
+}

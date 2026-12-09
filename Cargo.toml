@@ -1,0 +1,94 @@
+# MoleSignal Node Agent virtual workspace.
+#
+# Layout follows MoleSignal: final executables live in bin/, reusable crates in
+# crates/{core,modules,support,transport}/. Dependency direction:
+#
+#   bin/node-agent ──► modules / support / transport / core
+#   modules         ──► core / support / transport (via ports only)
+#   transport       ──► core
+#   support         ──► core
+#               ──► (nothing — pure domain contract)
+#
+# See crates/core/host-observe and scripts/check-dep-graph.py.
+
+[workspace]
+resolver = "2"
+members = [
+    "bin/node-agent",
+    "crates/core/*",
+    "crates/modules/*",
+    "crates/support/*",
+    "crates/transport/*",
+]
+default-members = ["bin/node-agent"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+rust-version = "1.96"
+license = "Apache-2.0"
+authors = ["MoleSignal contributors"]
+
+[workspace.dependencies]
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
+
+# workspace crates (dependency direction enforced by scripts/check-dep-graph.py)
+host-observe = { path = "crates/core/host-observe" }
+node-ebpf = { path = "crates/support/node-ebpf" }
+node-observe = { path = "crates/modules/node-observe" }
+node-platform = { path = "crates/support/node-platform" }
+otlp-exporter = { path = "crates/transport/otlp-exporter" }
+node-control = { path = "crates/transport/node-control" }
+
+# serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1.1"
+
+# config / cli
+clap = { version = "4.6", default-features = false, features = [
+    "std", "help", "usage", "suggestions", "cargo", "derive",
+] }
+url = { version = "2", features = ["serde"] }
+signal-hook = { version = "0.3", features = ["iterator"] }
+
+# logging / self-telemetry
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# domain primitives
+uuid = { version = "1", features = ["v7", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+
+# errors
+thiserror = "2.0"
+anyhow = "1.0"
+
+# platform
+libc = "0.2"
+
+# test fixtures
+tempfile = "3"
+
+# otlp transport (otlp-exporter)
+tonic = { version = "0.12", default-features = false, features = ["transport", "channel", "codegen", "prost"] }
+tonic-build = { version = "0.12", default-features = false, features = ["prost"] }
+protox = "0.7"
+rcgen = { version = "0.13", default-features = false, features = ["pem", "ring", "x509-parser"] }
+x509-parser = "0.16"
+rustls-pemfile = "2"
+prost = "0.13"
+ring = "0.17"
+cpp_demangle = "0.4"
+rustc-demangle = "0.1"
+opentelemetry-proto = { version = "0.28", default-features = false, features = ["gen-tonic", "metrics", "logs"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "macros"] }
+crc32fast = "1"
+
+[profile.release]
+debug = 1
+strip = false
+codegen-units = 1
+lto = "thin"

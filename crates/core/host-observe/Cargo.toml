@@ -1,0 +1,16 @@
+[package]
+name = "host-observe"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "MoleSignal Node Agent domain contract: Metric/Event/Profile/Resource"
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+uuid.workspace = true

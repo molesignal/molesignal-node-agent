@@ -1,0 +1,33 @@
+{
+  "host_id": "machine-id-9f2c",
+  "host_name": "node-a",
+  "host_arch": "x86_64",
+  "os_type": "linux",
+  "os_version": "ubuntu-24.04",
+  "kernel_version": "6.8.0-45-generic",
+  "host_boot_id": "boot-001",
+  "cloud_region": "cn-north-1",
+  "kubernetes": {
+    "cluster_name": "prod",
+    "node_name": "node-a",
+    "namespace_name": "default",
+    "pod_uid": "pod-uid-123",
+    "pod_name": "app-abc",
+    "container_name": "app"
+  },
+  "container": {
+    "id": "c-456",
+    "name": "app",
+    "runtime": "containerd"
+  },
+  "process": {
+    "pid": 4242,
+    "executable_name": "java",
+    "command": "java -jar app.jar"
+  },
+  "agent": {
+    "service_name": "molesignal-node-agent",
+    "service_version": "0.1.0",
+    "collector_name": "oom"
+  }
+}

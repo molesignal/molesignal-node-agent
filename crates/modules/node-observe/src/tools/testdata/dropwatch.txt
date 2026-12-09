@@ -1,0 +1,9 @@
+2026-08-04T01:02:03.456789Z IPv4/TCP smac=52:54:00:aa:bb:cc dmac=52:54:00:11:22:33 10.0.0.1:43210 > 10.0.0.2:80 [SYN] seq=1 ack=0 win=65535 sk=ESTABLISHED reason=2 drop_source=software drop_location=0xffffffffb1300000 len=512 dev=eth0 pid=4242[nginx] addr=0xffff888000001000 source=tools
+	#0   frame_0+0x10
+	#1   frame_1+0x20
+2026-08-04T01:02:03.456789Z IPv4/UDP smac=52:54:00:aa:bb:cc dmac=52:54:00:11:22:33 10.0.0.1:5353 > 10.0.0.2:53 len=8 chk=0x1234 reason=NOT_SUPPORTED drop_source=software drop_location=0xffffffffb1300000 len=512 dev=eth1 pid=4242[nginx] addr=0xffff888000001000 source=tools
+	#0   frame_0+0x10
+	#1   frame_1+0x20
+2026-08-04T01:02:03.456789Z IPv4/TCP smac=52:54:00:aa:bb:cc dmac=52:54:00:11:22:33 10.0.0.1:43210 > 10.0.0.2:443 [SYN] seq=1 ack=0 win=65535 sk=ESTABLISHED reason=l2_drops/ingress_vlan_filt drop_source=hardware drop_location=0xffffffffb1300000 len=512 dev= pid=4242[nginx] addr=0xffff888000001000 source=tools
+	#0   frame_0+0x10
+	#1   frame_1+0x20

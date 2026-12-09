@@ -1,0 +1,29 @@
+[package]
+name = "node-observe"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "MoleSignal Node Agent collector registry, scheduling, rules, task use cases"
+
+[dependencies]
+chrono.workspace = true
+libc.workspace = true
+regex.workspace = true
+host-observe.workspace = true
+node-ebpf.workspace = true
+node-platform.workspace = true
+otlp-exporter.workspace = true
+prost.workspace = true
+ring.workspace = true
+thiserror.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+opentelemetry-proto.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc.workspace = true

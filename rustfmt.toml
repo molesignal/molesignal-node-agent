@@ -1,0 +1,5 @@
+# stable-only options: imports_granularity/group_imports are nightly-only
+# and would be silently ignored by the pinned stable toolchain
+edition = "2024"
+max_width = 100
+reorder_imports = true

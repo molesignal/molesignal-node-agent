@@ -1,0 +1,752 @@
+# Capability manifest (v1).
+#
+# Machine-readable list of every metric collector, kernel event tracer,
+# AutoTracing rule, on-demand tool, profile mode and platform/external SDK the
+# agent knows about, with its dependencies, overhead, canonical outputs and
+# implementation status. Tests fail on duplicate names or on a deferred /
+# removed entry without a reason.
+#
+# Overhead levels: none = procfs/sysctl reads; low = per-interval
+# netlink/sysfs/ethtool reads; medium = BPF probes with event maps or
+# subprocess-driven sampling; high = perf-event sampling / flame graph
+# capture triggered by thresholds.
+
+schema_version = 1
+
+
+# --- metric collectors ---
+
+[[capabilities]]
+name = "arp"
+kind = "metric_collector"
+description = "ARP table entries per host/container and arp_cache totals"
+default_enabled = true
+optional = true
+dependencies = ["procfs"]
+overhead = "none"
+canonical_output = ["molesignal_host_arp_entries", "molesignal_host_arp_cache_entries"]
+status = "implemented"
+
+[[capabilities]]
+name = "ascend_npu"
+kind = "metric_collector"
+description = "Huawei Ascend NPU health, power, HBM, PCIe, HCCN and optical-module metrics via DCMI"
+default_enabled = true
+optional = true
+dependencies = ["ascend_sdk", "dcmicapi", "hccn_tool", "sysfs:pcie"]
+overhead = "medium"
+canonical_output = [
+    "molesignal_host_ascend_npu_device_health",
+    "molesignal_host_ascend_npu_power",
+    "molesignal_host_ascend_npu_temperature",
+    "molesignal_host_ascend_npu_voltage",
+    "molesignal_host_ascend_npu_util_rate_hbm",
+    "molesignal_host_ascend_npu_util_rate_ai_core",
+    "molesignal_host_ascend_npu_util_rate_vector_core",
+    "molesignal_host_ascend_npu_util_rate_ai_cpu",
+    "molesignal_host_ascend_npu_util_rate_ctrl_cpu",
+    "molesignal_host_ascend_npu_freq_ai_core",
+    "molesignal_host_ascend_npu_freq_ctrl_cpu",
+    "molesignal_host_ascend_npu_freq_ai_core_rated",
+    "molesignal_host_ascend_npu_device_network_health",
+    "molesignal_host_ascend_npu_hbm_mem_capacity",
+    "molesignal_host_ascend_npu_hbm_freq",
+    "molesignal_host_ascend_npu_hbm_usage",
+    "molesignal_host_ascend_npu_hbm_temperature",
+    "molesignal_host_ascend_npu_hbm_bandwidth_util",
+    "molesignal_host_ascend_npu_hbm_ecc_enable",
+    "molesignal_host_ascend_npu_hbm_single_bit_error_cnt",
+    "molesignal_host_ascend_npu_hbm_double_bit_error_cnt",
+    "molesignal_host_ascend_npu_hbm_total_single_bit_error_cnt",
+    "molesignal_host_ascend_npu_hbm_total_double_bit_error_cnt",
+    "molesignal_host_ascend_npu_hbm_single_bit_isolated_pages_cnt",
+    "molesignal_host_ascend_npu_hbm_double_bit_isolated_pages_cnt",
+    "molesignal_host_ascend_npu_link_cap_speed",
+    "molesignal_host_ascend_npu_link_cap_width",
+    "molesignal_host_ascend_npu_link_status_speed",
+    "molesignal_host_ascend_npu_link_status_width",
+    "molesignal_host_ascend_npu_network_port_link_status",
+    "molesignal_host_ascend_npu_roce_tx_rate",
+    "molesignal_host_ascend_npu_roce_rx_rate",
+    "molesignal_host_ascend_npu_mac_tx_mac_pause_num",
+    "molesignal_host_ascend_npu_mac_rx_mac_pause_num",
+    "molesignal_host_ascend_npu_mac_tx_pfc_pkt_num",
+    "molesignal_host_ascend_npu_mac_rx_pfc_pkt_num",
+    "molesignal_host_ascend_npu_mac_tx_bad_pkt_num",
+    "molesignal_host_ascend_npu_mac_rx_bad_pkt_num",
+    "molesignal_host_ascend_npu_roce_tx_err_pkt_num",
+    "molesignal_host_ascend_npu_roce_rx_err_pkt_num",
+    "molesignal_host_ascend_npu_roce_tx_all_pkt_num",
+    "molesignal_host_ascend_npu_roce_rx_all_pkt_num",
+    "molesignal_host_ascend_npu_roce_new_pkt_rty_num",
+    "molesignal_host_ascend_npu_roce_out_of_order_num",
+    "molesignal_host_ascend_npu_roce_rx_cnp_pkt_num",
+    "molesignal_host_ascend_npu_roce_tx_cnp_pkt_num",
+    "molesignal_host_ascend_npu_opt_temperature",
+    "molesignal_host_ascend_npu_opt_voltage",
+    "molesignal_host_ascend_npu_opt_tx_power_lane0",
+    "molesignal_host_ascend_npu_opt_rx_power_lane0",
+    "molesignal_host_ascend_npu_opt_tx_bias_lane0",
+    "molesignal_host_ascend_npu_opt_tx_los",
+    "molesignal_host_ascend_npu_opt_rx_los",
+    "molesignal_host_ascend_npu_opt_media_snr_lane0",
+]
+# Optical-module lanes 1..3 and the *_high_thres/_low_thres thresholds share
+# the same naming scheme; lane0 entries stand for the family.
+status = "deferred"
+status_reason = "requires Ascend NPU hardware and DCMI/HCCN SDK not available in the test environment"
+
+[[capabilities]]
+name = "cpu_stat"
+kind = "metric_collector"
+description = "Per-container cgroup cpu.stat fields (wait/burst/throttle)"
+default_enabled = true
+optional = false
+dependencies = ["cgroups", "pod"]
+overhead = "low"
+canonical_output = [
+    "molesignal_host_cpu_stat_wait_sum_percent",
+    "molesignal_host_cpu_stat_nr_throttled",
+    "molesignal_host_cpu_stat_throttled_time",
+    "molesignal_host_cpu_stat_nr_bursts",
+    "molesignal_host_cpu_stat_burst_time",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "cpu_util"
+kind = "metric_collector"
+description = "CPU usage percentages for host and containers"
+default_enabled = true
+optional = false
+dependencies = ["cgroups", "procfs"]
+overhead = "low"
+canonical_output = [
+    "molesignal_host_cpu_util_cores",
+    "molesignal_host_cpu_util_usr",
+    "molesignal_host_cpu_util_sys",
+    "molesignal_host_cpu_util_total",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "diskio"
+kind = "metric_collector"
+description = "Per-device disk I/O counters and host iowait percent"
+default_enabled = true
+optional = false
+dependencies = ["procfs"]
+overhead = "none"
+canonical_output = [
+    "molesignal_host_diskio_read_requests_total",
+    "molesignal_host_diskio_write_requests_total",
+    "molesignal_host_diskio_read_bytes_total",
+    "molesignal_host_diskio_written_bytes_total",
+    "molesignal_host_diskio_read_time_seconds_total",
+    "molesignal_host_diskio_write_time_seconds_total",
+    "molesignal_host_diskio_io_in_progress",
+    "molesignal_host_diskio_disk_iowait_percent",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "iolatency"
+kind = "metric_collector"
+description = "Block I/O queue-to-complete latency histograms via BPF"
+default_enabled = true
+optional = false
+dependencies = ["bpf:iolatency_tracing.c", "cgroups", "pod"]
+overhead = "medium"
+canonical_output = [
+    "molesignal_host_iolatency_blkdisk_q2c",
+    "molesignal_host_iolatency_blkdisk_d2c",
+    "molesignal_host_iolatency_blkdisk_freeze",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "loadavg"
+kind = "metric_collector"
+description = "System load average; container runnable counts on cgroup v1"
+default_enabled = true
+optional = false
+dependencies = ["procfs", "cgroups", "cadvisor-cpuload"]
+overhead = "none"
+canonical_output = [
+    "molesignal_host_loadavg_load1",
+    "molesignal_host_loadavg_load5",
+    "molesignal_host_loadavg_load15",
+    "molesignal_host_loadavg_nr_running",
+    "molesignal_host_loadavg_nr_uninterruptible",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "memory_buddyinfo"
+kind = "metric_collector"
+description = "Free-page blocks per node/zone/order from /proc/buddyinfo"
+default_enabled = true
+optional = false
+dependencies = ["procfs"]
+overhead = "none"
+canonical_output = ["molesignal_host_memory_buddyinfo_blocks"]
+status = "implemented"
+
+[[capabilities]]
+name = "memory_events"
+kind = "metric_collector"
+description = "Per-container cgroup memory.events counters; names are kernel-defined keys"
+default_enabled = true
+optional = false
+dependencies = ["cgroups", "pod"]
+overhead = "low"
+canonical_output = []
+status = "implemented"
+
+[[capabilities]]
+name = "memory_free"
+kind = "metric_collector"
+description = "Memory compaction and direct-reclaim stall latencies via BPF"
+default_enabled = true
+optional = false
+dependencies = ["bpf:memory_free_compact.c"]
+overhead = "medium"
+canonical_output = [
+    "molesignal_host_memory_free_compaction_stall",
+    "molesignal_host_memory_free_allocpages_stall",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "memory_others"
+kind = "metric_collector"
+description = "Per-container direct-reclaim timings from vendor-specific cgroupfs files"
+default_enabled = true
+optional = true
+dependencies = ["cgroups", "pod"]
+overhead = "low"
+canonical_output = [
+    "molesignal_host_memory_others_directstall_time",
+    "molesignal_host_memory_others_asyncreclaim_time",
+    "molesignal_host_memory_others_local_direct_reclaim_time",
+]
+status = "deferred"
+status_reason = "reads vendor-specific cgroupfs files (memory.directstall_stat and friends); target kernel baseline not defined yet"
+
+[[capabilities]]
+name = "memory_reclaim"
+kind = "metric_collector"
+description = "Per-container memory reclaim stalls via BPF"
+default_enabled = true
+optional = false
+dependencies = ["bpf:memory_reclaim.c", "cgroups", "pod"]
+overhead = "medium"
+canonical_output = ["molesignal_host_memory_reclaim_directstall"]
+status = "implemented"
+
+[[capabilities]]
+name = "memory_vmstat"
+kind = "metric_collector"
+description = "Host /proc/vmstat and per-container memory.stat passthrough; names are kernel-defined keys"
+default_enabled = true
+optional = false
+dependencies = ["cgroups", "procfs"]
+overhead = "low"
+canonical_output = []
+status = "implemented"
+
+[[capabilities]]
+name = "metax_gpu"
+kind = "metric_collector"
+description = "MetaX GPU (SML) device, MetaXLink, per-die and ECC metrics"
+default_enabled = true
+optional = true
+dependencies = ["metax_sdk", "mxsml"]
+overhead = "medium"
+canonical_output = [
+    "molesignal_host_metax_gpu_sdk_info",
+    "molesignal_host_metax_gpu_driver_info",
+    "molesignal_host_metax_gpu_info",
+    "molesignal_host_metax_gpu_board_power_watts",
+    "molesignal_host_metax_gpu_pcie_link_speed_gt_per_second",
+    "molesignal_host_metax_gpu_pcie_link_width_lanes",
+    "molesignal_host_metax_gpu_pcie_receive_bytes_per_second",
+    "molesignal_host_metax_gpu_pcie_transmit_bytes_per_second",
+    "molesignal_host_metax_gpu_metaxlink_link_speed_gt_per_second",
+    "molesignal_host_metax_gpu_metaxlink_link_width_lanes",
+    "molesignal_host_metax_gpu_metaxlink_receive_bytes_per_second",
+    "molesignal_host_metax_gpu_metaxlink_transmit_bytes_per_second",
+    "molesignal_host_metax_gpu_metaxlink_receive_bytes_total",
+    "molesignal_host_metax_gpu_metaxlink_transmit_bytes_total",
+    "molesignal_host_metax_gpu_metaxlink_aer_errors_total",
+    "molesignal_host_metax_gpu_status",
+    "molesignal_host_metax_gpu_temperature_celsius",
+    "molesignal_host_metax_gpu_utilization_percent",
+    "molesignal_host_metax_gpu_memory_total_bytes",
+    "molesignal_host_metax_gpu_memory_used_bytes",
+    "molesignal_host_metax_gpu_clock_mhz",
+    "molesignal_host_metax_gpu_clocks_throttling",
+    "molesignal_host_metax_gpu_dpm_performance_level",
+    "molesignal_host_metax_gpu_ecc_memory_errors_total",
+    "molesignal_host_metax_gpu_ecc_memory_retired_pages_total",
+]
+status = "deferred"
+status_reason = "requires MetaX GPU hardware and SML SDK not available in the test environment"
+
+[[capabilities]]
+name = "mountpoint_perm"
+kind = "metric_collector"
+description = "Read-only mountpoints gauge"
+default_enabled = true
+optional = false
+dependencies = ["procfs"]
+overhead = "none"
+canonical_output = ["molesignal_host_mountpoint_perm_ro"]
+status = "implemented"
+
+[[capabilities]]
+name = "netdev"
+kind = "metric_collector"
+description = "Per-device network traffic counters for host and containers"
+default_enabled = true
+optional = false
+dependencies = ["procfs", "netlink"]
+overhead = "low"
+canonical_output = [
+    "molesignal_host_netdev_receive_bytes_total",
+    "molesignal_host_netdev_receive_packets_total",
+    "molesignal_host_netdev_receive_errors_total",
+    "molesignal_host_netdev_receive_dropped_total",
+    "molesignal_host_netdev_receive_fifo_total",
+    "molesignal_host_netdev_receive_frame_total",
+    "molesignal_host_netdev_receive_compressed_total",
+    "molesignal_host_netdev_receive_multicast_total",
+    "molesignal_host_netdev_transmit_bytes_total",
+    "molesignal_host_netdev_transmit_packets_total",
+    "molesignal_host_netdev_transmit_errors_total",
+    "molesignal_host_netdev_transmit_dropped_total",
+    "molesignal_host_netdev_transmit_fifo_total",
+    "molesignal_host_netdev_transmit_colls_total",
+    "molesignal_host_netdev_transmit_carrier_total",
+    "molesignal_host_netdev_transmit_compressed_total",
+]
+# The optional netlink path emits 24 additional `*_total` counters with the
+# same naming scheme; the proc path (default) family is listed above.
+status = "implemented"
+
+[[capabilities]]
+name = "netdev_dcb"
+kind = "metric_collector"
+description = "Per-device/priority PFC send/receive counters via DCB netlink"
+default_enabled = true
+optional = false
+dependencies = ["netlink", "sysfs"]
+overhead = "low"
+canonical_output = [
+    "molesignal_host_netdev_dcb_pfc_send_total",
+    "molesignal_host_netdev_dcb_pfc_received_total",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "netdev_hw"
+kind = "metric_collector"
+description = "Hardware RX dropped counters (ethtool minus BPF software drops)"
+default_enabled = true
+optional = false
+dependencies = ["bpf:netdev_hw.c", "ethtool", "sysfs"]
+overhead = "medium"
+canonical_output = ["molesignal_host_netdev_hw_rx_dropped_total"]
+status = "implemented"
+
+[[capabilities]]
+name = "netdev_qdisc"
+kind = "metric_collector"
+description = "Per-device/kind qdisc counters via rtnetlink"
+default_enabled = true
+optional = false
+dependencies = ["rtnetlink"]
+overhead = "low"
+canonical_output = [
+    "molesignal_host_netdev_qdisc_bytes_total",
+    "molesignal_host_netdev_qdisc_packets_total",
+    "molesignal_host_netdev_qdisc_drops_total",
+    "molesignal_host_netdev_qdisc_requeues_total",
+    "molesignal_host_netdev_qdisc_overlimits_total",
+    "molesignal_host_netdev_qdisc_current_queue_length",
+    "molesignal_host_netdev_qdisc_backlog",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "netdev_rdma_link"
+kind = "metric_collector"
+description = "RDMA port statistics; names are kernel-defined keys"
+default_enabled = true
+optional = false
+dependencies = ["netlink"]
+overhead = "low"
+canonical_output = []
+status = "implemented"
+
+[[capabilities]]
+name = "netstat"
+kind = "metric_collector"
+description = "Tcp/TcpExt section counters from /proc/net/netstat and snmp"
+default_enabled = true
+optional = false
+dependencies = ["procfs"]
+overhead = "low"
+canonical_output = []
+status = "implemented"
+
+[[capabilities]]
+name = "runqlat"
+kind = "metric_collector"
+description = "Run-queue latency histograms for host and containers via BPF"
+default_enabled = true
+optional = false
+dependencies = ["bpf:cpu_runqlat_tracing.c", "cgroups", "pod"]
+overhead = "medium"
+canonical_output = ["molesignal_host_runqlat_latency"]
+status = "implemented"
+
+[[capabilities]]
+name = "sockstat"
+kind = "metric_collector"
+description = "Socket usage per protocol section from /proc/net/sockstat"
+default_enabled = true
+optional = false
+dependencies = ["procfs"]
+overhead = "low"
+canonical_output = []
+status = "implemented"
+
+[[capabilities]]
+name = "softirq"
+kind = "metric_collector"
+description = "Softirq latency histograms for NET_TX/NET_RX via BPF"
+default_enabled = true
+optional = false
+dependencies = ["bpf:system_softirq.c"]
+overhead = "medium"
+canonical_output = ["molesignal_host_softirq_latency"]
+status = "implemented"
+
+[[capabilities]]
+name = "tcp_memory"
+kind = "metric_collector"
+description = "TCP memory usage and limit from sysctl and sockstat"
+default_enabled = true
+optional = true
+dependencies = ["procfs"]
+overhead = "none"
+canonical_output = [
+    "molesignal_host_tcp_memory_usage_pages",
+    "molesignal_host_tcp_memory_usage_bytes",
+    "molesignal_host_tcp_memory_limit_pages",
+    "molesignal_host_tcp_memory_usage_percent",
+]
+status = "implemented"
+
+# --- kernel event tracers ---
+
+[[capabilities]]
+name = "dropwatch"
+kind = "event_tracer"
+description = "Kernel packet drop events (kfree_skb / devlink trap) with drop reason and location"
+default_enabled = true
+optional = false
+dependencies = ["bpf:dropwatch.c", "bin:dropwatch", "toolstream", "pod", "matcher"]
+overhead = "medium"
+canonical_output = ["dropwatch"]
+status = "implemented"
+test_fixture = "tests/fixtures/event/valid.json"
+
+[[capabilities]]
+name = "hungtask"
+kind = "event_tracer"
+description = "Hung-task detection (sched_process_hang) with dmesg CPU/blocked stacks"
+default_enabled = true
+optional = true
+dependencies = ["bpf:hungtask.c", "kmsgutil"]
+overhead = "medium"
+canonical_output = ["hungtask"]
+status = "implemented"
+
+[[capabilities]]
+name = "memory_reclaim_events"
+kind = "event_tracer"
+description = "Slow container memory-reclaim events (try_to_free_pages delta above threshold)"
+default_enabled = true
+optional = false
+dependencies = ["bpf:memory_reclaim_events.c", "cgroups", "pod"]
+overhead = "medium"
+canonical_output = ["memory_reclaim"]
+# Events carry the name `memory_reclaim`, not `memory_reclaim_events`.
+status = "implemented"
+
+[[capabilities]]
+name = "net_rx_latency"
+kind = "event_tracer"
+description = "Per-stage RX latency (netif/tcpv4/usercopy) with TCP flow context"
+default_enabled = true
+optional = false
+dependencies = ["bpf:net_rx_latency.c", "pod"]
+overhead = "medium"
+canonical_output = ["net_rx_latency"]
+status = "implemented"
+test_fixture = "tests/fixtures/capability/status-degraded.json"
+
+[[capabilities]]
+name = "netdev_bonding_lacp"
+kind = "event_tracer"
+description = "LACP 802.3ad collecting/distributing disabled events on bond interfaces"
+default_enabled = true
+optional = true
+dependencies = ["bpf:netdev_bonding_lacp.c", "netlink"]
+overhead = "low"
+canonical_output = ["lacp"]
+# Events carry the name `lacp`, not `netdev_bonding_lacp`.
+status = "implemented"
+
+[[capabilities]]
+name = "netdev_events"
+kind = "event_tracer"
+description = "Network device link status changes via rtnetlink subscription"
+default_enabled = true
+optional = false
+dependencies = ["netlink", "ethtool"]
+overhead = "low"
+canonical_output = ["netdev_events"]
+status = "implemented"
+
+[[capabilities]]
+name = "netdev_txqueue_timeout"
+kind = "event_tracer"
+description = "Network transmit queue timeout events"
+default_enabled = true
+optional = false
+dependencies = ["bpf:netdev_txqueue_timeout.c"]
+overhead = "low"
+canonical_output = ["netdev_txqueue_timeout"]
+status = "implemented"
+
+[[capabilities]]
+name = "oom"
+kind = "event_tracer"
+description = "OOM killer events with trigger/victim actors and memory snapshots"
+default_enabled = true
+optional = false
+dependencies = ["bpf:oom.c", "cgroups", "pod"]
+overhead = "medium"
+canonical_output = ["oom"]
+status = "implemented"
+test_fixture = "tests/fixtures/event/valid.json"
+
+[[capabilities]]
+name = "ras"
+kind = "event_tracer"
+description = "Hardware error events (MCE/EDAC/GHES/AER/threshold) via kernel tracepoints"
+default_enabled = true
+optional = true
+dependencies = ["bpf:ras.c"]
+overhead = "medium"
+canonical_output = ["ras"]
+status = "implemented"
+
+[[capabilities]]
+name = "softirq_tracing"
+kind = "event_tracer"
+description = "Softirq-off timeouts with kernel stack symbolization"
+default_enabled = true
+optional = false
+dependencies = ["bpf:softirq_tracing.c", "symbol"]
+overhead = "medium"
+canonical_output = ["softirq_tracing"]
+status = "implemented"
+
+[[capabilities]]
+name = "softlockup"
+kind = "event_tracer"
+description = "Soft lockup events with dmesg CPU stacks"
+default_enabled = true
+optional = false
+dependencies = ["bpf:softlockup.c", "kmsgutil"]
+overhead = "medium"
+canonical_output = ["softlockup"]
+status = "implemented"
+
+[[capabilities]]
+name = "tcp_retransmit"
+kind = "event_tracer"
+description = "TCP retransmit events with reason, phase and drop-location attribution"
+default_enabled = true
+optional = false
+dependencies = ["bpf:tcp_retransmit.c", "bin:tcpshark", "toolstream", "pod"]
+overhead = "medium"
+canonical_output = ["tcp_retransmit"]
+status = "implemented"
+
+# --- AutoTracing rules ---
+
+[[capabilities]]
+name = "cpuidle"
+kind = "autotracing_rule"
+description = "Trigger on-CPU flame graph capture when a container's CPU usage crosses thresholds"
+default_enabled = true
+optional = false
+dependencies = ["cgroups", "procfs", "bpf:perf.c", "pod"]
+overhead = "high"
+canonical_output = ["cpuidle"]
+status = "implemented"
+
+[[capabilities]]
+name = "cpusys"
+kind = "autotracing_rule"
+description = "Trigger system-level on-CPU flame graph capture on high host sys CPU"
+default_enabled = true
+optional = false
+dependencies = ["procfs", "bpf:perf.c"]
+overhead = "high"
+canonical_output = ["cpusys"]
+status = "implemented"
+
+[[capabilities]]
+name = "dload"
+kind = "autotracing_rule"
+description = "Trigger D-state load tracing (stacks of uninterruptible tasks) on high loadavg"
+default_enabled = true
+optional = false
+dependencies = ["cgroups", "cadvisor-cpuload", "procfs", "matcher"]
+overhead = "high"
+canonical_output = ["dload"]
+status = "implemented"
+
+[[capabilities]]
+name = "iotracing"
+kind = "autotracing_rule"
+description = "Trigger per-process/per-file block I/O tracing on sustained high utilization or latency"
+default_enabled = true
+optional = false
+dependencies = ["procfs", "bpf:iotracing.c"]
+overhead = "high"
+canonical_output = ["iotracing"]
+status = "implemented"
+
+[[capabilities]]
+name = "memburst"
+kind = "autotracing_rule"
+description = "Trigger top-RSS process dump on host anonymous-memory bursts"
+default_enabled = true
+optional = false
+dependencies = ["procfs"]
+overhead = "medium"
+canonical_output = ["memburst"]
+status = "implemented"
+
+# --- on-demand tools ---
+
+[[capabilities]]
+name = "tcpshark"
+kind = "tool"
+description = "On-demand TCP event tracing tool (retransmit mode)"
+default_enabled = true
+optional = false
+dependencies = ["bpf:tcp_retransmit.c", "toolstream"]
+overhead = "high"
+canonical_output = ["tcpshark"]
+status = "implemented"
+
+[[capabilities]]
+name = "perf"
+kind = "tool"
+description = "On-demand on-CPU sampling (99 Hz) of the host, a process or a container, as a flame graph"
+default_enabled = true
+optional = false
+dependencies = ["bpf:perf.c"]
+overhead = "high"
+canonical_output = ["perf"]
+status = "implemented"
+
+[[capabilities]]
+name = "profiler"
+kind = "tool"
+description = "On-demand CPU/memory sampling profiler for a process or container"
+default_enabled = true
+optional = false
+dependencies = ["bpf:native_oncpu_profiler.c", "bpf:native_offcpu_profiler.c", "asprof", "py-spy", "toolstream"]
+overhead = "high"
+canonical_output = ["profile:pprof"]
+status = "planned"
+
+# --- profile modes ---
+
+[[capabilities]]
+name = "profile_native"
+kind = "profile_mode"
+description = "Native C/C++/Go CPU (on/off-CPU) and memory (virtual/physical alloc/usage) profiling via eBPF"
+default_enabled = true
+optional = false
+dependencies = ["bpf:native_oncpu_profiler.c", "bpf:native_offcpu_profiler.c", "bpf:native_virtual_alloc.c", "bpf:native_physical_alloc.c", "bpf:native_physical_usage.c"]
+overhead = "high"
+canonical_output = [
+    "profile:cpu_on",
+    "profile:cpu_off",
+    "profile:virtual_allocation",
+    "profile:physical_allocation",
+    "profile:physical_usage",
+]
+# perf tool modes oncpu / offcpu / virtual_alloc / physical_alloc /
+# physical_usage (bpf/perf, offcpu, memprof) plus opt-in continuous on-CPU.
+status = "implemented"
+
+[[capabilities]]
+name = "profile_java"
+kind = "profile_mode"
+description = "Java CPU and object allocation/usage profiling via async-profiler"
+default_enabled = true
+optional = false
+dependencies = ["asprof", "libasyncProfiler.so"]
+overhead = "high"
+canonical_output = [
+    "profile:java_cpu",
+    "profile:java_object_allocation",
+    "profile:java_object_usage",
+]
+status = "implemented"
+
+[[capabilities]]
+name = "profile_python"
+kind = "profile_mode"
+description = "Python CPU profiling via py-spy (on-CPU only)"
+default_enabled = true
+optional = false
+dependencies = ["py-spy"]
+overhead = "high"
+canonical_output = ["profile:python_cpu"]
+status = "implemented"
+
+# --- platform / external SDK ---
+
+[[capabilities]]
+name = "ascend_sdk"
+kind = "platform_sdk"
+description = "Huawei Ascend DCMI library, hccn_tool binary and PCIe sysfs access"
+default_enabled = true
+optional = true
+dependencies = ["dcmicapi", "hccn_tool", "sysfs:pcie"]
+overhead = "low"
+canonical_output = []
+status = "planned"
+
+[[capabilities]]
+name = "metax_sdk"
+kind = "platform_sdk"
+description = "MetaX SML shared library access"
+default_enabled = true
+optional = true
+dependencies = ["libmxsml.so"]
+overhead = "low"
+canonical_output = []
+status = "planned"

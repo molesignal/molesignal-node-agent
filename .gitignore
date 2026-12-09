@@ -1,0 +1,22 @@
+/target
+bin/*/target/
+crates/**/target/
+
+# runtime data
+/data
+/dist
+/.release-artifacts
+*.db
+*.sqlite
+
+# local override config is never committed
+/conf/*.local.toml
+
+# logs
+*.log
+
+# editor
+.idea/
+.vscode/
+*.swp
+.DS_Store

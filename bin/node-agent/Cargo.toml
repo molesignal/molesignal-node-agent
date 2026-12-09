@@ -1,0 +1,43 @@
+[package]
+name = "node-agent"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "MoleSignal Node Agent binary: CLI, config, composition root, lifecycle"
+
+[lib]
+name = "node_agent"
+path = "src/lib.rs"
+
+[[bin]]
+name = "molesignal-node-agent"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+host-observe.workspace = true
+libc = "0.2"
+node-ebpf.workspace = true
+node-observe.workspace = true
+node-platform.workspace = true
+node-control.workspace = true
+otlp-exporter.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+tonic.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+signal-hook.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rcgen.workspace = true
+ring.workspace = true
+futures-core = "0.3"
+tokio = { workspace = true, features = ["sync", "rt-multi-thread", "macros", "time", "net"] }

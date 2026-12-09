@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # clang compiles the BPF C in build.rs; libelf/zlib build libbpf-sys.
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libelf-dev zlib1g-dev
+
+      # rust-toolchain.toml pins 1.96; cargo installs it on first use.
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace
+        # BPF integration tests (oom_linux / feasibility_linux) run for real
+        # when the runner kernel provides BTF and cgroup2; otherwise they
+        # skip with a printed reason — never a fake pass.
+
+      - name: Dependency direction
+        run: python3 scripts/check-dep-graph.py
+
+      # Regenerating the ABI layout must be a no-op: a C header change
+      # without a regenerated abi-layout.json fails here.
+      - name: ABI layout drift
+        run: make gen-abi

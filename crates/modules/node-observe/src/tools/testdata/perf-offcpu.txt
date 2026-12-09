@@ -1,0 +1,11 @@
+mode=offcpu phase=all intervals=35 offcpu=56ms duration=5s (values in microseconds)
+   56000        0  total
+   56000        0    mysqld
+   50000        0      [blocked]
+   50000        0        u1
+   50000        0          u2
+   50000        0            ka_[k]
+   50000    50000              kb_[k]
+    6000        0      [runqueue_preempted]
+    6000        0        u1
+    6000     6000          u3

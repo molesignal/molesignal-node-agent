@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "task_id": "0190f2a2-0000-7000-8000-000000000004",
+  "language": "python",
+  "profile_type": "python_cpu",
+  "sample_frequency_hz": 99,
+  "start_time_unix_nano": 1755200000000000000,
+  "duration_nanos": 30000000000,
+  "service_name": "ml-worker",
+  "resource": {
+    "host_id": "machine-id-9f2c",
+    "host_name": "node-a",
+    "host_arch": "x86_64",
+    "os_type": "linux",
+    "os_version": "ubuntu-24.04",
+    "kernel_version": "6.8.0-45-generic",
+    "agent": {
+      "service_version": "0.1.0"
+    }
+  },
+  "artifact": {
+    "format": "pprof",
+    "checksum_sha256": "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef",
+    "size_bytes": 8192
+  }
+}

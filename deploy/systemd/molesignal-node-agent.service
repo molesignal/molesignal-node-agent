@@ -1,0 +1,60 @@
+# systemd unit for molesignal-node-agent (installed by deploy/systemd/install.sh).
+#
+# Configuration: /etc/molesignal-node-agent/agent.env (MS_* variables).
+# State (WAL spool, host identity, AutoTracing cooldowns):
+#   /var/lib/molesignal-node-agent — kept across upgrades and uninstalls.
+# Logs: journald (`journalctl -u molesignal-node-agent`).
+
+[Unit]
+Description=MoleSignal Node Agent (host metrics, kernel events, AutoTracing)
+Documentation=https://github.com/molesignal/molesignal-node-agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/molesignal-node-agent/agent.env
+Environment=MS_STATE_DIR=/var/lib/molesignal-node-agent
+ExecStartPre=/usr/local/bin/molesignal-node-agent validate-config
+ExecStart=/usr/local/bin/molesignal-node-agent run
+Restart=on-failure
+RestartSec=5s
+# SIGTERM starts a bounded WAL drain (MS_SHUTDOWN_TIMEOUT_MS, default 10 s);
+# leave headroom before systemd escalates to SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=30s
+
+StateDirectory=molesignal-node-agent
+StateDirectoryMode=0750
+
+# Root with a bounded capability set:
+#   CAP_BPF CAP_PERFMON CAP_SYS_ADMIN  load/attach BPF (SYS_ADMIN on < 5.8,
+#                                      setns for netns cookies, /proc/<pid>/stack)
+#   CAP_SYS_RESOURCE                   BPF memlock on older kernels
+#   CAP_SYS_PTRACE CAP_DAC_READ_SEARCH read other processes' /proc entries
+#   CAP_NET_ADMIN                      rtnetlink/devlink/qdisc dumps
+#   CAP_SYSLOG                         /dev/kmsg with dmesg_restrict=1
+#   CAP_KILL                           kill diagnostic tool process groups
+User=root
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN CAP_SYS_RESOURCE CAP_SYS_PTRACE CAP_DAC_READ_SEARCH CAP_NET_ADMIN CAP_SYSLOG CAP_KILL
+NoNewPrivileges=yes
+LimitMEMLOCK=infinity
+LimitNOFILE=65536
+
+# Hardening that does not break collection. Not enabled on purpose:
+# ProtectKernelTunables (hungtask/softlockup write /proc/sysrq-trigger),
+# ProtectKernelLogs (they read /dev/kmsg), PrivateNetwork/ProtectProc
+# (host network and process visibility are the point).
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

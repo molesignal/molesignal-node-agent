@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "task_id": "0190f2a2-0000-7000-8000-000000000005",
+  "language": "native",
+  "profile_type": "cpu_on",
+  "sample_frequency_hz": 99,
+  "start_time_unix_nano": 1755200000000000000,
+  "duration_nanos": 60000000000,
+  "service_name": "checkout-backend",
+  "resource": {
+    "host_id": "machine-id-9f2c",
+    "host_name": "node-a",
+    "host_arch": "x86_64",
+    "os_type": "linux",
+    "os_version": "ubuntu-24.04",
+    "kernel_version": "6.8.0-45-generic",
+    "agent": {
+      "service_version": "0.1.0"
+    }
+  },
+  "artifact": {
+    "format": "pprof",
+    "checksum_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size_bytes": 4096
+  }
+}

@@ -1,0 +1,10 @@
+samples=60 duration=5s frequency=99Hz
+      60        0  total
+      15        0    java
+      15       15      kc_[k]
+      45        0    nginx
+      45        0      u1
+      30        0        u2
+      30        0          ka_[k]
+      30       30            kb_[k]
+      15       15        u3

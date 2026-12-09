@@ -1,0 +1,6 @@
+{
+  "name": "net_rx_latency",
+  "kind": "event_tracer",
+  "state": "degraded",
+  "reason": "skb rx-software timestamping unavailable on driver ixgbe"
+}

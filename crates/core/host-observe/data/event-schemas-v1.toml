@@ -1,0 +1,257 @@
+# Event schema registry (v1).
+#
+# Every event name the agent may emit. Kernel tracer entries mirror the
+# capability manifest `event_tracer` canonical_output; `agent.*` entries are
+# the agent's own health events. Collectors build
+# events from these schemas instead of hardcoding domain/kind/severity, and
+# the gate rejects events whose name is not registered.
+#
+# Body size: `body_max_bytes` defaults to 64 KiB (DEFAULT_BODY_BYTES) and
+# may be raised up to the 256 KiB hard ceiling (MAX_BODY_BYTES); a larger
+# declaration fails the registry load.
+#
+# Policy notes:
+# - `rate_limit_per_second`: token bucket, burst = 1 second of quota.
+# - `backoff`: post-event exponential suppression —
+#   duration doubles per consecutive event up to `max_ms`, and halves per
+#   elapsed `decay_ms` of idle time (floor `initial_ms`).
+# - `agent.*` health events are exempt from both policies: the reporting
+#   channel must never be starved by collector event storms.
+
+schema_version = 1
+
+# --- kernel event tracers (names = manifest canonical_output) ---
+
+[[schemas]]
+name = "oom"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "error"
+# No rate limit or backoff: every OOM kill must be reported.
+# Body: trigger/victim actors (css addr, pid, comm —
+# container identity attaches once css -> container discovery lands) plus
+# the ABI page snapshot and the host meminfo snapshot.
+required_body_fields = [
+    "trigger",
+    "victim",
+    "mem_limit_pages",
+    "mem_usage_pages",
+]
+
+[[schemas]]
+name = "dropwatch"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "warn"
+# Default budget: 100 events/s.
+rate_limit_per_second = 100
+required_body_fields = [
+    "drop_source",
+    "drop_reason",
+    "comm",
+    "pid",
+    "netdev_name",
+    "packet_len",
+    "stack",
+]
+
+[[schemas]]
+name = "tcp_retransmit"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "warn"
+# Default budget: 100 events/s.
+rate_limit_per_second = 100
+required_body_fields = [
+    "tcp_reason",
+    "comm",
+    "pid",
+    "tcp_state",
+    "tcp_saddr",
+    "tcp_daddr",
+    "tcp_sport",
+    "tcp_dport",
+    "phase",
+    "event_type",
+    "ca_state",
+    "icsk_retransmits",
+    "icsk_pending",
+    "drop_location",
+]
+
+[[schemas]]
+name = "hungtask"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "error"
+# Backoff without jitter: 10m initial, 3h cap, 1h decay.
+backoff = { initial_ms = 600_000, max_ms = 10_800_000, decay_ms = 3_600_000 }
+required_body_fields = [
+    "pid",
+    "comm",
+    "cpus_stack",
+    "blocked_processes_stack",
+    "hung_task_timeout_secs",
+]
+
+[[schemas]]
+name = "softlockup"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "error"
+required_body_fields = ["cpu", "pid", "comm", "cpus_stack"]
+
+[[schemas]]
+name = "softirq_tracing"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "error"
+required_body_fields = [
+    "offtime",
+    "threshold",
+    "comm",
+    "pid",
+    "cpu",
+    "now",
+    "stack",
+]
+
+[[schemas]]
+name = "memory_reclaim"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "warn"
+# No rate limit: the 900 ms blocked threshold in BPF is the only volume
+# control.
+required_body_fields = ["pid", "comm", "deltatime"]
+
+[[schemas]]
+name = "net_rx_latency"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "warn"
+# No rate limit: the BPF stage thresholds are the only volume control.
+required_body_fields = [
+    "comm",
+    "pid",
+    "lat_stage",
+    "lat_ms",
+    "lat_thresholds",
+    "netdev_name",
+    "net_namespace_inum",
+    "net_namespace_cookie",
+    "tcp_state",
+    "tcp_saddr",
+    "tcp_daddr",
+    "tcp_sport",
+    "tcp_dport",
+    "tcp_seq",
+    "tcp_ack_seq",
+    "pkt_len",
+]
+
+[[schemas]]
+name = "netdev_events"
+domain = "host_kernel"
+kind = "state_change"
+severity = "info"
+required_body_fields = ["ifname", "index", "linkstatus", "mac", "start", "driver", "driver_version", "firmware_version"]
+
+[[schemas]]
+name = "netdev_txqueue_timeout"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "error"
+required_body_fields = ["queue_index", "device_name", "driver_name"]
+
+[[schemas]]
+name = "lacp"
+domain = "host_kernel"
+kind = "state_change"
+severity = "warn"
+required_body_fields = ["content"]
+
+[[schemas]]
+name = "ras"
+domain = "host_kernel"
+kind = "anomaly"
+severity = "error"
+required_body_fields = ["dev", "event", "type", "timestamp", "info"]
+# MCE threshold-interrupt backoff: 1800 s fixed window.
+backoff = { initial_ms = 1_800_000, max_ms = 1_800_000, decay_ms = 3_600_000 }
+
+# --- agent health events ---
+
+# --- AutoTracing rule results ---
+
+[[schemas]]
+name = "memburst"
+domain = "host_autotracing"
+kind = "anomaly"
+severity = "warn"
+# `top_memory_usage` is the core payload; the triggering values are
+# additive context.
+required_body_fields = ["top_memory_usage", "anon_bytes", "anon_window_oldest_bytes", "mem_total_bytes"]
+
+[[schemas]]
+name = "dload"
+domain = "host_autotracing"
+kind = "anomaly"
+severity = "warn"
+# Container and host D-state stacks are each capped at 48 KiB.
+body_max_bytes = 131072
+required_body_fields = ["threshold", "nr_running", "nr_uninterruptible", "load_avg", "dload_avg", "known_issue", "stack"]
+
+[[schemas]]
+name = "iotracing"
+domain = "host_autotracing"
+kind = "anomaly"
+severity = "warn"
+# Top 10 processes x 5 files plus 10 stall stacks of 16 frames; the rule
+# adds reason_snapshot, on-demand runs add source.
+body_max_bytes = 131072
+required_body_fields = ["process_file_io_stats", "io_schedule_timeout_stacks"]
+
+[[schemas]]
+name = "cpusys"
+domain = "host_autotracing"
+kind = "anomaly"
+severity = "warn"
+# flamedata is pruned to a 48 KiB budget (flamedata_min_value when pruned).
+required_body_fields = ["system_percent", "system_percent_threshold", "system_percent_delta", "system_percent_delta_threshold", "flamedata"]
+
+[[schemas]]
+name = "cpuidle"
+domain = "host_autotracing"
+kind = "anomaly"
+severity = "warn"
+required_body_fields = ["user_percent", "system_percent", "total_percent", "user_percent_delta", "system_percent_delta", "total_percent_delta", "flamedata"]
+
+[[schemas]]
+name = "perf"
+domain = "host_tool"
+kind = "task_result"
+severity = "info"
+# On-demand on-CPU sampling (perf tool / managed tool task).
+required_body_fields = ["flamedata", "samples", "duration_secs", "frequency_hz"]
+
+[[schemas]]
+name = "agent.spool_drop"
+domain = "host_tool"
+kind = "anomaly"
+severity = "warn"
+required_body_fields = ["dropped_batches", "total_dropped"]
+
+[[schemas]]
+name = "agent.event_throttled"
+domain = "host_tool"
+kind = "anomaly"
+severity = "warn"
+required_body_fields = ["throttled"]
+
+[[schemas]]
+name = "agent.bpf_lost_samples"
+domain = "host_tool"
+kind = "anomaly"
+severity = "warn"
+required_body_fields = ["collector", "lost_samples", "malformed_samples"]

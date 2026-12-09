@@ -1,0 +1,5 @@
+nginx;main;handle_request;read;entry_SYSCALL_64_[k];ksys_read_[k] 30
+nginx;main;handle_request;write 12
+nginx;main;idle 5
+java;start_thread;Worker.run 20
+java;start_thread;GC.collect 8

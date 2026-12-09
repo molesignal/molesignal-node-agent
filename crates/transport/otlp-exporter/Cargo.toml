@@ -1,0 +1,26 @@
+[package]
+name = "otlp-exporter"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "MoleSignal Node Agent transport port: OTLP metrics/logs, pprof, retry, batch, local WAL"
+
+[dependencies]
+host-observe.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+tonic.workspace = true
+prost.workspace = true
+opentelemetry-proto.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+serde.workspace = true
+crc32fast.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

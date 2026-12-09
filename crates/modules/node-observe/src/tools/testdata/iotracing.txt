@@ -1,0 +1,28 @@
+PID      COMMAND              FS_READ FS_WRITE DISK_READ DISK_WRITE FILES
+=======  ==================== ======= ======== ========= ========== =====
+100      proc-100               2.0MB     10MB     1.0MB       10MB     2
+200      proc-200                  0B       0B     7.5MB         0B     1
+300      kern                   256KB       0B        0B         0B     1
+
+===========================================================================
+PID: 100     TOTAL_IO: R=2.0MB W=10MB  FILES: 2
+COMMAND: proc-100            
+-----------------------------------
+DEVICE  FS_READ FS_WRITE DISK_READ DISK_WRITE   LATENCY(us)                         FILE/INODE
+[259:3]      0B 10485760B        0B 10485760B   q2c=7000 max_q2c=12000 d2c=5000 max_d2c=9000 /var/log/app.log (11)
+[259:3] 2097152B       0B  1048576B        0B   q2c=7000 max_q2c=12000 d2c=5000 max_d2c=9000 /data/index.db (12)
+
+===========================================================================
+PID: 200     TOTAL_IO: R=0B W=0B  FILES: 1
+COMMAND: proc-200            
+-----------------------------------
+DEVICE  FS_READ FS_WRITE DISK_READ DISK_WRITE   LATENCY(us)                         FILE/INODE
+[259:3]      0B       0B  7864320B        0B   q2c=7000 max_q2c=12000 d2c=5000 max_d2c=9000 [direct IO]
+
+===========================================================================
+PID: 300     TOTAL_IO: R=256KB W=0B  FILES: 1
+COMMAND: kern                
+-----------------------------------
+DEVICE  FS_READ FS_WRITE DISK_READ DISK_WRITE   LATENCY(us)                         FILE/INODE
+[259:3] 262144B       0B        0B        0B   q2c=0    max_q2c=0    d2c=0    max_d2c=0    /home/notes.txt (31)
+

@@ -1,0 +1,24 @@
+{
+  "name": "molesignal_host_loadavg_1m",
+  "description": "system load average, 1 minute",
+  "unit": "1",
+  "kind": "gauge",
+  "value": 0.5,
+  "labels": {
+    "host": "node-a"
+  },
+  "time_unix_nano": 1755200000000000000,
+  "resource": {
+    "host_id": "machine-id-9f2c",
+    "host_name": "node-a",
+    "host_arch": "x86_64",
+    "os_type": "linux",
+    "os_version": "ubuntu-24.04",
+    "kernel_version": "6.8.0-45-generic",
+    "agent": {
+      "service_name": "molesignal-node-agent",
+      "service_version": "0.1.0",
+      "collector_name": "loadavg"
+    }
+  }
+}

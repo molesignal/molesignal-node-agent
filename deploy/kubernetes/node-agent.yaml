@@ -1,0 +1,146 @@
+# molesignal-node-agent as a DaemonSet (standalone token mode).
+#
+# Every host mount, namespace and capability is explained in README.md in
+# this directory. Before applying:
+#   1. set MS_ENDPOINT in the ConfigMap;
+#   2. create the token Secret:
+#        kubectl -n molesignal create secret generic molesignal-node-agent-token \
+#          --from-file=token=./agent.token
+#   3. set the image tag.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: molesignal
+  labels:
+    # The agent needs host namespaces and capabilities.
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: molesignal-node-agent
+  namespace: molesignal
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: molesignal-node-agent
+  namespace: molesignal
+data:
+  MS_ENDPOINT: "https://intake.molesignal.example"
+  MS_LOG_FORMAT: "json"
+  MS_HEALTH_ADDR: "127.0.0.1:9102"
+  MS_DROPWATCH_FILTER: "tcp"
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: molesignal-node-agent
+  namespace: molesignal
+  labels:
+    app.kubernetes.io/name: molesignal-node-agent
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: molesignal-node-agent
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: molesignal-node-agent
+    spec:
+      serviceAccountName: molesignal-node-agent
+      priorityClassName: system-node-critical
+      hostPID: true
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      # SIGTERM drains the WAL for up to MS_SHUTDOWN_TIMEOUT_MS (10 s).
+      terminationGracePeriodSeconds: 30
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: agent
+          image: ghcr.io/molesignal/molesignal-node-agent:0.1.0
+          args: ["run"]
+          envFrom:
+            - configMapRef:
+                name: molesignal-node-agent
+          env:
+            - name: MS_TOKEN_PATH
+              value: /etc/molesignal-node-agent/token
+            - name: MS_STATE_DIR
+              value: /var/lib/molesignal-node-agent
+          securityContext:
+            privileged: false
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            seccompProfile:
+              type: Unconfined
+            capabilities:
+              drop: ["ALL"]
+              add:
+                - BPF
+                - PERFMON
+                - SYS_ADMIN
+                - SYS_RESOURCE
+                - SYS_PTRACE
+                - DAC_READ_SEARCH
+                - NET_ADMIN
+                - SYSLOG
+                - KILL
+          readinessProbe:
+            exec:
+              command: ["molesignal-node-agent", "health-check", "--endpoint", "readyz"]
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: ["molesignal-node-agent", "health-check", "--endpoint", "healthz"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - { name: token, mountPath: /etc/molesignal-node-agent, readOnly: true }
+            - { name: state, mountPath: /var/lib/molesignal-node-agent }
+            - { name: machine-id, mountPath: /etc/machine-id, readOnly: true }
+            - { name: os-release, mountPath: /etc/os-release, readOnly: true }
+            - { name: btf, mountPath: /sys/kernel/btf, readOnly: true }
+            - { name: tracefs, mountPath: /sys/kernel/tracing, readOnly: true }
+            - { name: debugfs, mountPath: /sys/kernel/debug, readOnly: true }
+            - { name: cgroup, mountPath: /sys/fs/cgroup, readOnly: true }
+            - { name: kmsg, mountPath: /dev/kmsg, readOnly: true }
+            - { name: docker-sock, mountPath: /var/run/docker.sock, readOnly: true }
+      volumes:
+        - name: token
+          secret:
+            secretName: molesignal-node-agent-token
+            defaultMode: 0400
+        - name: state
+          hostPath: { path: /var/lib/molesignal-node-agent, type: DirectoryOrCreate }
+        - name: machine-id
+          hostPath: { path: /etc/machine-id, type: File }
+        - name: os-release
+          hostPath: { path: /etc/os-release, type: File }
+        - name: btf
+          hostPath: { path: /sys/kernel/btf, type: "" }
+        - name: tracefs
+          hostPath: { path: /sys/kernel/tracing, type: "" }
+        - name: debugfs
+          hostPath: { path: /sys/kernel/debug, type: "" }
+        - name: cgroup
+          hostPath: { path: /sys/fs/cgroup, type: Directory }
+        - name: kmsg
+          hostPath: { path: /dev/kmsg, type: CharDevice }
+        - name: docker-sock
+          hostPath: { path: /var/run/docker.sock, type: "" }
